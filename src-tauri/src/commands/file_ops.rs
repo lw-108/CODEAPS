@@ -136,6 +136,11 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> std::io::Result<()> {
     for entry in fs::read_dir(src)? {
         let entry = entry?;
         let file_type = entry.file_type()?;
+        // Prevent path traversal attacks by rejecting paths containing '..'.
+        let file_name_path = Path::new(&entry.file_name());
+        if file_name_path.components().any(|c| c == std::path::Component::ParentDir) {
+            return Err(std::io::Error::new(std::io::ErrorKind::InvalidInput, format!("Invalid input: {}", file_name_path.display())));
+        }
         if file_type.is_dir() {
             copy_dir_recursive(&entry.path(), &dst.join(entry.file_name()))?;
         } else {
